@@ -29,6 +29,9 @@ import {
 
 const tahunOptions = ['2023', '2024', '2025', '2026']
 
+// Metode pembayaran yang bisa dipilih admin saat konfirmasi bayar / catat pembayaran.
+const metodeOptions = ['Cash', 'Dana', 'ShopeePay', 'BNI', 'BRI', 'BCA', 'BJB', 'Mandiri', 'GoPay']
+
 // === LOGIKA n-1 (terpusat di lib/billing.js) ===
 // Tagihan terbit setelah tanggal 1, untuk bulan SEBELUMNYA.
 // Perhitungan memakai zona waktu WIB (Asia/Jakarta), bukan jam server/browser.
@@ -59,7 +62,7 @@ export default function KeuanganPage() {
   const [formData, setFormData] = useState({
     siswaId: '', namaSiswa: '', jenis: 'SPP',
     bulan: bulanSekarang, tahun: tahunSekarang,
-    jumlah: '', status: 'lunas', keterangan: ''
+    jumlah: '', status: 'lunas', keterangan: '', metode: ''
   })
   
   const [startDate, setStartDate] = useState('')
@@ -219,7 +222,7 @@ export default function KeuanganPage() {
       jenis: activeTab === 'pengeluaran' ? 'Pengeluaran' : 'SPP',
       bulan: bulanSekarang, tahun: tahunSekarang,
       jumlah: '', status: activeTab === 'tagihan' ? 'pending' : 'lunas',
-      keterangan: ''
+      keterangan: '', metode: ''
     })
     setBayarItem(null)
     setIsDialogOpen(true)
@@ -274,7 +277,7 @@ export default function KeuanganPage() {
       siswaId: item.siswaId, namaSiswa: item.namaSiswa,
       jenis: item.jenis, bulan: item.bulan, tahun: item.tahun,
       jumlah: item.jumlah.toString(), status: 'lunas',
-      keterangan: item.keterangan || ''
+      keterangan: item.keterangan || '', metode: item.metode || ''
     })
     setIsDialogOpen(true)
   }
@@ -313,7 +316,7 @@ export default function KeuanganPage() {
         res = await fetch(`/api/pembayaran?id=${bayarItem.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status: 'lunas', jumlah: parseInt(formData.jumlah) })
+          body: JSON.stringify({ status: 'lunas', jumlah: parseInt(formData.jumlah), metode: formData.metode })
         })
       } else {
         const payload = {
@@ -556,6 +559,15 @@ Bag. Keuangan BIN Bimbel`
                 />
               </div>
               <div className="space-y-2">
+                <Label>Metode Pembayaran</Label>
+                <Select value={formData.metode} onValueChange={(val) => setFormData({ ...formData, metode: val })}>
+                  <SelectTrigger><SelectValue placeholder="Pilih metode" /></SelectTrigger>
+                  <SelectContent>
+                    {metodeOptions.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
                 <Label>Status</Label>
                 <Select value={formData.status} onValueChange={(val) => setFormData({ ...formData, status: val })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
@@ -641,6 +653,16 @@ Bag. Keuangan BIN Bimbel`
                 <p className="text-center text-xs text-gray-400 pt-1">
                   Klik <strong>Konfirmasi Bayar</strong> untuk menandai tagihan ini sebagai <span className="text-green-600 font-semibold">Lunas</span>
                 </p>
+
+                <div className="space-y-2">
+                  <Label className="text-sm">Metode Pembayaran</Label>
+                  <Select value={formData.metode} onValueChange={(val) => setFormData({ ...formData, metode: val })}>
+                    <SelectTrigger><SelectValue placeholder="Pilih metode" /></SelectTrigger>
+                    <SelectContent>
+                      {metodeOptions.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
 
                 {/* Action Buttons */}
                 <form onSubmit={handleSubmit} className="flex gap-3 pt-2">
@@ -804,6 +826,7 @@ Bag. Keuangan BIN Bimbel`
                       <TableHead>Periode</TableHead>
                       <TableHead>Jumlah</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Metode</TableHead>
                       {activeTab === 'tagihan' && <TableHead>Kirim WA</TableHead>}
                       {activeTab === 'tagihan' && <TableHead>Aksi</TableHead>}
                     </TableRow>
@@ -831,6 +854,13 @@ Bag. Keuangan BIN Bimbel`
                             >
                               {p.status}
                             </Badge>
+                          </TableCell>
+                          <TableCell>
+                            {p.metode ? (
+                              <Badge variant="outline" className="text-gray-700 border-gray-300">{p.metode}</Badge>
+                            ) : (
+                              <span className="text-gray-400">-</span>
+                            )}
                           </TableCell>
                           {activeTab === 'tagihan' && (
                             <TableCell>
