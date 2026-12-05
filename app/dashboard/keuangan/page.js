@@ -48,6 +48,7 @@ export default function KeuanganPage() {
   const [activeTab, setActiveTab] = useState('tagihan')
   const [pembayaran, setPembayaran] = useState([])
   const [siswaList, setSiswaList] = useState([])
+  const [payrollTotal, setPayrollTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
   const [search, setSearch] = useState('')
@@ -96,6 +97,25 @@ export default function KeuanganPage() {
       console.error('Error fetching siswa:', error)
     }
     return []
+  }
+
+  // Pengeluaran disinkronkan dengan payroll (gaji pengajar) bulan berjalan.
+  const fetchPayroll = async () => {
+    const tahun = Math.floor(periodeTagihan.index / 12)
+    const bulanIdx = periodeTagihan.index % 12
+    const start = `${tahun}-${String(bulanIdx + 1).padStart(2, '0')}-01`
+    const lastDay = new Date(tahun, bulanIdx + 1, 0).getDate()
+    const end = `${tahun}-${String(bulanIdx + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
+    try {
+      const res = await fetch(`/api/payroll?startDate=${start}&endDate=${end}`, { cache: 'no-store' })
+      if (res.ok) {
+        const data = await res.json()
+        const total = (Array.isArray(data) ? data : []).reduce((s, it) => s + (it.total_gaji || 0), 0)
+        setPayrollTotal(total)
+      }
+    } catch (error) {
+      console.error('Error fetching payroll:', error)
+    }
   }
 
   // =============================================
@@ -147,7 +167,7 @@ export default function KeuanganPage() {
       if (hasil?.siswaDilewati?.length > 0) {
         console.warn('[tagihan] siswa tidak ditagih:', hasil.siswaDilewati)
       }
-      await Promise.all([fetchSiswa(), fetchPembayaran()])
+      await Promise.all([fetchSiswa(), fetchPembayaran(), fetchPayroll()])
     }
     init()
   }, [])
@@ -223,14 +243,8 @@ export default function KeuanganPage() {
       .reduce((acc, curr) => acc + (curr.jumlah || 0), 0)
   }, [pembayaran])
 
-  // Pengeluaran dan saldo bersih juga untuk bulan berjalan (periode n-1).
-  const expenseBulanBerjalan = useMemo(() => {
-    return pembayaran
-      .filter(p => p.jenis === 'Pengeluaran' && isSamePeriode(p, periodeTagihan))
-      .reduce((acc, curr) => acc + (curr.jumlah || 0), 0)
-  }, [pembayaran])
-
-  const netBulanBerjalan = incomeBulanBerjalan - expenseBulanBerjalan
+  // Saldo bersih bulan berjalan = Pemasukan SPP − Payroll (gaji) bulan berjalan.
+  const netBulanBerjalan = incomeBulanBerjalan - payrollTotal
 
   const handleOpenDialog = () => {
     setFormData({
@@ -742,7 +756,7 @@ Bag. Keuangan BIN Bimbel`
           <CardHeader>
             <div className="p-3 bg-amber-100 rounded-xl w-fit mb-2"><Wallet className="w-6 h-6 text-amber-600" /></div>
             <CardTitle className="text-lg">Pengeluaran</CardTitle>
-            <CardDescription>{formatCurrency(stats.expense)}</CardDescription>
+            <CardDescription>{formatCurrency(payrollTotal)}</CardDescription>
           </CardHeader>
         </Card>
       </div>
