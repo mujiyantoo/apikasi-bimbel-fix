@@ -196,7 +196,7 @@ export default function KeuanganPage() {
   const filteredData = useMemo(() => {
     let data = pembayaran
     if (activeTab === 'spp') {
-      data = pembayaran.filter(p => p.jenis !== 'Pengeluaran' && p.status === 'lunas' && isSamePeriode(p, periodeTagihan))
+      data = pembayaran.filter(p => p.jenis !== 'Pengeluaran' && p.status === 'lunas')
     } else if (activeTab === 'tagihan') {
       data = tagihanPendingPeriode
     } else if (activeTab === 'pengeluaran') {
