@@ -223,6 +223,15 @@ export default function KeuanganPage() {
       .reduce((acc, curr) => acc + (curr.jumlah || 0), 0)
   }, [pembayaran])
 
+  // Pengeluaran dan saldo bersih juga untuk bulan berjalan (periode n-1).
+  const expenseBulanBerjalan = useMemo(() => {
+    return pembayaran
+      .filter(p => p.jenis === 'Pengeluaran' && isSamePeriode(p, periodeTagihan))
+      .reduce((acc, curr) => acc + (curr.jumlah || 0), 0)
+  }, [pembayaran])
+
+  const netBulanBerjalan = incomeBulanBerjalan - expenseBulanBerjalan
+
   const handleOpenDialog = () => {
     setFormData({
       siswaId: '', namaSiswa: '',
@@ -725,7 +734,7 @@ Bag. Keuangan BIN Bimbel`
             <CardHeader>
               <div className="p-3 bg-purple-100 rounded-xl w-fit mb-2"><TrendingUp className="w-6 h-6 text-purple-600" /></div>
               <CardTitle className="text-lg">Saldo Bersih</CardTitle>
-              <CardDescription>{formatCurrency(stats.net)}</CardDescription>
+              <CardDescription>{formatCurrency(netBulanBerjalan)}</CardDescription>
             </CardHeader>
           </Card>
         )}
