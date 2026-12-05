@@ -52,6 +52,7 @@ export default function KeuanganPage() {
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
   const [search, setSearch] = useState('')
+  const [filterBulan, setFilterBulan] = useState('berjalan')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [bayarItem, setBayarItem] = useState(null)
@@ -197,6 +198,11 @@ export default function KeuanganPage() {
     let data = pembayaran
     if (activeTab === 'spp') {
       data = pembayaran.filter(p => p.jenis !== 'Pengeluaran' && p.status === 'lunas')
+      if (filterBulan === 'berjalan') {
+        data = data.filter(p => isSamePeriode(p, periodeTagihan))
+      } else if (filterBulan !== 'semua') {
+        data = data.filter(p => String(p.bulan || '').trim().toLowerCase() === filterBulan)
+      }
     } else if (activeTab === 'tagihan') {
       data = tagihanPendingPeriode
     } else if (activeTab === 'pengeluaran') {
@@ -225,7 +231,7 @@ export default function KeuanganPage() {
 
       return matchSearch && matchDate;
     })
-  }, [pembayaran, activeTab, search, siswaList, startDate, endDate, tagihanPendingPeriode])
+  }, [pembayaran, activeTab, search, siswaList, startDate, endDate, tagihanPendingPeriode, filterBulan])
 
   const stats = useMemo(() => {
     const income = pembayaran
@@ -888,6 +894,20 @@ Bag. Keuangan BIN Bimbel`
                 <CardDescription>{filteredData.length} data ditemukan</CardDescription>
               </div>
               <div className="flex flex-col md:flex-row gap-2 w-full md:w-auto">
+                {activeTab === 'spp' && (
+                  <Select value={filterBulan} onValueChange={setFilterBulan}>
+                    <SelectTrigger className="w-full md:w-40 text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="berjalan">Bulan Berjalan</SelectItem>
+                      <SelectItem value="semua">Semua Bulan</SelectItem>
+                      {bulanOptions.map((b) => (
+                        <SelectItem key={b} value={b.toLowerCase()}>{b}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
                 <div className="flex items-center gap-2">
                   <Input 
                     type="date" 
