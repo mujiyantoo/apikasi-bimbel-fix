@@ -216,6 +216,13 @@ export default function KeuanganPage() {
     return { income, expense, pending, net: income - expense }
   }, [pembayaran, tagihanPendingPeriode])
 
+  // Pemasukan SPP hanya untuk tagihan bulan berjalan (periode n-1).
+  const incomeBulanBerjalan = useMemo(() => {
+    return pembayaran
+      .filter(p => p.jenis !== 'Pengeluaran' && p.status === 'lunas' && isSamePeriode(p, periodeTagihan))
+      .reduce((acc, curr) => acc + (curr.jumlah || 0), 0)
+  }, [pembayaran])
+
   const handleOpenDialog = () => {
     setFormData({
       siswaId: '', namaSiswa: '',
@@ -698,7 +705,7 @@ Bag. Keuangan BIN Bimbel`
           <CardHeader>
             <div className="p-3 bg-blue-100 rounded-xl w-fit mb-2"><CreditCard className="w-6 h-6 text-blue-600" /></div>
             <CardTitle className="text-lg">Pemasukan SPP</CardTitle>
-            <CardDescription>{formatCurrency(stats.income)}</CardDescription>
+            <CardDescription>{formatCurrency(incomeBulanBerjalan)}</CardDescription>
           </CardHeader>
         </Card>
         <Card onClick={() => setActiveTab('tagihan')} className={`border-0 shadow-md cursor-pointer transition-all ${activeTab === 'tagihan' ? 'ring-2 ring-emerald-500 bg-emerald-50' : 'hover:shadow-lg'}`}>
