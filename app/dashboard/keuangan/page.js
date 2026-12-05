@@ -15,7 +15,7 @@ import {
   Plus, Search, Wallet, Loader2, Receipt, CreditCard,
   TrendingUp, ArrowUpRight, ArrowDownRight, DollarSign,
   ArrowLeft, CheckCircle, MessageCircle, RefreshCw,
-  ShieldCheck, Sparkles, User, Calendar, Banknote, X
+  ShieldCheck, Sparkles, User, Calendar, Banknote, X, Pencil
 } from 'lucide-react'
 
 import {
@@ -57,6 +57,9 @@ export default function KeuanganPage() {
   const [bayarItem, setBayarItem] = useState(null)
   const [showPaySuccess, setShowPaySuccess] = useState(false)
   const [lastPaidItem, setLastPaidItem] = useState(null)
+  const [editItem, setEditItem] = useState(null)
+  const [editJumlah, setEditJumlah] = useState('')
+  const [editPenuh, setEditPenuh] = useState(0)
   const { data: session } = useSession()
   const userRole = session?.user?.role || 'Admin'
 
@@ -310,6 +313,41 @@ export default function KeuanganPage() {
       keterangan: item.keterangan || '', metode: item.metode || ''
     })
     setIsDialogOpen(true)
+  }
+
+  // Tagihan Juli & Desember dihitung proporsional, sehingga jumlahnya bisa diedit admin.
+  const isProrata = (p) => {
+    const b = String(p.bulan || '').trim().toLowerCase()
+    return b === 'juli' || b === 'desember'
+  }
+
+  const handleEditJumlah = (item) => {
+    const siswa = siswaList.find(s => s.id === item.siswaId)
+    const penuh = item.jumlahPenuh || (siswa?.kelas ? getSPPTarif(siswa.kelas) : item.jumlah)
+    setEditItem(item)
+    setEditJumlah(String(item.jumlah ?? ''))
+    setEditPenuh(penuh)
+  }
+
+  const handleSaveEdit = async () => {
+    if (!editItem) return
+    setSubmitting(true)
+    try {
+      const res = await fetch(`/api/pembayaran?id=${editItem.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jumlah: parseInt(editJumlah) || 0 })
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Terjadi kesalahan')
+      setPembayaran(prev => prev.map(p => (p.id === editItem.id ? { ...p, jumlah: parseInt(editJumlah) || 0 } : p)))
+      toast.success('Jumlah tagihan diperbarui')
+      setEditItem(null)
+    } catch (error) {
+      toast.error(error.message)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const handleSiswaChange = (value) => {
@@ -720,6 +758,47 @@ Bag. Keuangan BIN Bimbel`
             )}
           </DialogContent>
         </Dialog>
+
+        {/* ====== DIALOG EDIT JUMLAH (TAGIHAN PROPORSIONAL JULI/DESEMBER) ====== */}
+        <Dialog open={!!editItem} onOpenChange={(open) => { if (!open) setEditItem(null) }}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader>
+              <DialogTitle>Edit Jumlah Tagihan</DialogTitle>
+              <DialogDescription>
+                {editItem?.namaSiswa} — {editItem?.bulan} {editItem?.tahun}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3">
+              {editItem && editPenuh > 0 && editPenuh !== editItem.jumlah && (
+                <div className="p-3 bg-gray-50 rounded-lg text-sm space-y-1.5">
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">Nominal normal</span>
+                    <span className="text-gray-500 line-through">{formatCurrency(editPenuh)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">Setelah proporsional</span>
+                    <span className="font-semibold text-blue-700">{formatCurrency(editItem.jumlah)}</span>
+                  </div>
+                </div>
+              )}
+              <div className="space-y-2">
+                <Label>Jumlah (Rp)</Label>
+                <Input
+                  type="number"
+                  value={editJumlah}
+                  onChange={(e) => setEditJumlah(e.target.value)}
+                  placeholder="Masukkan jumlah"
+                />
+              </div>
+            </div>
+            <div className="flex gap-3 pt-2">
+              <Button variant="outline" onClick={() => setEditItem(null)} className="flex-1">Batal</Button>
+              <Button onClick={handleSaveEdit} disabled={submitting} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white">
+                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Simpan'}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Stats Cards */}
@@ -865,6 +944,7 @@ Bag. Keuangan BIN Bimbel`
                     {filteredData.map((p) => {
                       const siswa = siswaList.find(s => s.id === p.siswaId);
                       const kelasSiswa = siswa?.kelas || '-';
+                      const jumlahPenuh = p.jumlahPenuh || (siswa?.kelas ? getSPPTarif(siswa.kelas) : null);
                       return (
                         <TableRow key={p.id}>
                           <TableCell className="text-gray-500">
@@ -876,7 +956,14 @@ Bag. Keuangan BIN Bimbel`
                           )}
                           <TableCell>{p.jenis}</TableCell>
                           <TableCell>{p.bulan} {p.tahun}</TableCell>
-                          <TableCell className="font-semibold">{formatCurrency(p.jumlah)}</TableCell>
+                          <TableCell>
+                            <span className="font-semibold">{formatCurrency(p.jumlah)}</span>
+                            {isProrata(p) && jumlahPenuh && jumlahPenuh !== p.jumlah && (
+                              <span className="block text-xs text-gray-400 line-through">
+                                Normal: {formatCurrency(jumlahPenuh)}
+                              </span>
+                            )}
+                          </TableCell>
                           <TableCell>
                             <Badge
                               variant={p.status === 'lunas' ? 'default' : 'secondary'}
@@ -905,9 +992,20 @@ Bag. Keuangan BIN Bimbel`
                           )}
                           {activeTab === 'tagihan' && (
                             <TableCell>
-                              <Button size="sm" onClick={() => handleBayar(p)} className="bg-green-600 hover:bg-green-700 text-white h-7 px-3 text-xs">
-                                <CheckCircle className="w-3 h-3 mr-1" /> Bayar
-                              </Button>
+                              <div className="flex items-center gap-1.5">
+                                {isProrata(p) && (
+                                  <button
+                                    onClick={() => handleEditJumlah(p)}
+                                    title="Edit jumlah (proporsional)"
+                                    className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-blue-500 hover:bg-blue-600 active:scale-95 transition-all shadow-sm"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5 text-white" />
+                                  </button>
+                                )}
+                                <Button size="sm" onClick={() => handleBayar(p)} className="bg-green-600 hover:bg-green-700 text-white h-7 px-3 text-xs">
+                                  <CheckCircle className="w-3 h-3 mr-1" /> Bayar
+                                </Button>
+                              </div>
                             </TableCell>
                           )}
                         </TableRow>
