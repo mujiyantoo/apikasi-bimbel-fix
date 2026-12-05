@@ -957,7 +957,18 @@ Bag. Keuangan BIN Bimbel`
                           <TableCell>{p.jenis}</TableCell>
                           <TableCell>{p.bulan} {p.tahun}</TableCell>
                           <TableCell>
-                            <span className="font-semibold">{formatCurrency(p.jumlah)}</span>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-semibold">{formatCurrency(p.jumlah)}</span>
+                              {isProrata(p) && (
+                                <button
+                                  onClick={() => handleEditJumlah(p)}
+                                  title="Edit jumlah (proporsional)"
+                                  className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-500 hover:bg-blue-600 active:scale-95 transition-all shadow-sm"
+                                >
+                                  <Pencil className="w-3 h-3 text-white" />
+                                </button>
+                              )}
+                            </div>
                             {isProrata(p) && jumlahPenuh && jumlahPenuh !== p.jumlah && (
                               <span className="block text-xs text-gray-400 line-through">
                                 Normal: {formatCurrency(jumlahPenuh)}
@@ -992,20 +1003,9 @@ Bag. Keuangan BIN Bimbel`
                           )}
                           {activeTab === 'tagihan' && (
                             <TableCell>
-                              <div className="flex items-center gap-1.5">
-                                {isProrata(p) && (
-                                  <button
-                                    onClick={() => handleEditJumlah(p)}
-                                    title="Edit jumlah (proporsional)"
-                                    className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-blue-500 hover:bg-blue-600 active:scale-95 transition-all shadow-sm"
-                                  >
-                                    <Pencil className="w-3.5 h-3.5 text-white" />
-                                  </button>
-                                )}
-                                <Button size="sm" onClick={() => handleBayar(p)} className="bg-green-600 hover:bg-green-700 text-white h-7 px-3 text-xs">
-                                  <CheckCircle className="w-3 h-3 mr-1" /> Bayar
-                                </Button>
-                              </div>
+                              <Button size="sm" onClick={() => handleBayar(p)} className="bg-green-600 hover:bg-green-700 text-white h-7 px-3 text-xs">
+                                <CheckCircle className="w-3 h-3 mr-1" /> Bayar
+                              </Button>
                             </TableCell>
                           )}
                         </TableRow>
